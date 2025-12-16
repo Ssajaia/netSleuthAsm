@@ -1,0 +1,53 @@
+# NetSleuthASM/Makefile
+
+ASM = nasm
+LD = ld
+ASM_FLAGS = -f elf64 -g
+LD_FLAGS = -m elf_x86_64 -dynamic-linker /lib64/ld-linux-x86-64.so.2 -lc
+
+SRC_DIR = src
+INC_DIR = include
+OBJ_DIR = obj
+BIN_DIR = bin
+
+SOURCES = $(SRC_DIR)/main.asm \
+          $(SRC_DIR)/capture.asm \
+          $(SRC_DIR)/parser.asm \
+          $(SRC_DIR)/display.asm \
+          $(SRC_DIR)/stats.asm \
+          $(SRC_DIR)/utils.asm
+
+OBJECTS = $(patsubst $(SRC_DIR)/%.asm,$(OBJ_DIR)/%.o,$(SOURCES))
+TARGET = $(BIN_DIR)/netsleuth
+
+.PHONY: all clean run debug
+
+all: $(TARGET)
+
+$(TARGET): $(OBJECTS)
+	@mkdir -p $(BIN_DIR)
+	$(LD) $(LD_FLAGS) $^ -o $@
+
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.asm
+	@mkdir -p $(OBJ_DIR)
+	$(ASM) $(ASM_FLAGS) -I$(INC_DIR)/ $< -o $@
+
+clean:
+	rm -rf $(OBJ_DIR) $(BIN_DIR)
+
+run: $(TARGET)
+	sudo $(TARGET)
+
+debug: $(TARGET)
+	sudo gdb $(TARGET)
+
+test: $(TARGET)
+	@echo "Running basic tests..."
+	@# Add test commands here
+
+install: $(TARGET)
+	cp $(TARGET) /usr/local/bin/
+	chmod 4711 /usr/local/bin/netsleuth
+
+uninstall:
+	rm -f /usr/local/bin/netsleuth
